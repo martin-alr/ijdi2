@@ -2,15 +2,8 @@
 # revison
 ###
 
-#load libraries
-# 2. Instalar el backend de CmdStan (descarga el ejecutable ligero de C++)
-#check_cmdstan_toolchain(fix = TRUE)
-#install_cmdstan()
-
-# 3. Le decimos a brms que use cmdstanr en lugar de rstan (¡Adiós al error de sink!)
+# 1. load libraries
 library(tidyverse)
-library(DBI)
-library(duckdb)
 library(brms)
 library(cmdstanr)
 
@@ -18,31 +11,20 @@ library(cmdstanr)
 options(brms.backend = "cmdstanr")
 
 #load data
-db_path <- "data/results.db"
+calories <-
+  readRDS("data/data_updated.rds")
 
-# 2. Conectarse en modo lectura a DuckDB
-con <- 
-  dbConnect(duckdb::duckdb(), 
-            dbdir = db_path, 
-            read_only = TRUE)
-
-# 3. Traer la tabla completa a un data.frame (tibble) en la memoria de R
-df_panel <- 
-  dbGetQuery(con, "SELECT * FROM panel_maestro") 
-
-# 4. Cerrar la conexión correctamente
-dbDisconnect(con, shutdown = TRUE)
+glimpse(calories)
 
 # 5. Verificamos que ya es un data.frame listo para analizar
 calories <-
-  df_panel |> 
-  tibble() |> 
+  calories |> 
   mutate(iso3c = factor(iso3c),
   country = factor(area),
   income_group = factor(income_group)) |> 
-  select(1, country, 3:ncol(df_panel))
+  select(1, country, 3:ncol(calories))
 
-#glimpse(calories)
+glimpse(calories)
 
 ### models
 #year and country FE
@@ -63,7 +45,8 @@ m1 <-
  )
 
 #no year
-m2 <- brm(
+m2 <- 
+  brm(
   formula = log(agr) ~ log(pop) * income_group + 
                        log(cal_cer) * income_group + 
                        log(cal_ns) * income_group + 
@@ -75,16 +58,17 @@ m2 <- brm(
   warmup = 2000,
   seed = 85,
   cores = 4,
-  control = list(max_treedepth = 12)
+  control = list(max_treedepth = 15)
 )
+
 # Para ver el resumen de los coeficientes por grupo de ingreso
 summary(m2)
 
-#save model coefficents
-broom::tidy(m2)
+#guardarmodelo
+saveRDS(m2, "m2.rds")
 
-### results data frame
-#
+###save model coefficents
+# results data frame
 draws <- 
   as_draws_df(m2) |> 
   as_tibble()
@@ -179,4 +163,4 @@ non_staples_long <- non_staples |> mutate(variable = "non_staples")
 res <- bind_rows(pop_long, staples_long, non_staples_long)
 
 # 2. Guardar el archivo maestro de iteraciones (y si quieres también el modelo m2)
-save(res, m2, file = "res.RData")
+saveRDS(res, "res.rds")
