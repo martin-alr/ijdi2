@@ -1,5 +1,5 @@
 ###
-#Results
+#Results analysis 
 ##
 
 #libraries
@@ -8,7 +8,9 @@ library(tidybayes)
 library(ggeasy)
 
 #load data
-load("res.RData")
+res <-
+  readRDS("results/res.rds")
+
 glimpse(res)
 
 #data cleaning
@@ -41,7 +43,7 @@ pop |>
   easy_all_text_size(size = 10)
 
 #save figure
-ggsave("f3.jpg", units="cm", width = 6, height= 6)
+ggsave("f3.jpg", units="cm", width = 12, height= 12)
 
 ## fig:4 staples and nonstaples ##
 #data frame
@@ -63,27 +65,35 @@ food_df |>
   easy_all_text_size(size = 15)
 
 #save image
-ggsave("f4.jpg", units="cm", width = 6, height= 6)
+ggsave("f4.jpg", units="cm", width = 12, height= 12)
 
 ## f5: deforestation sources
 
 #df growth rates
 growth_rates <- 
-  readRDS("growth_rates.rds")
+  readRDS("data/growth_rates.rds")
+
+#income group as factor
+growth_rates <-
+  growth_rates |> 
+  mutate(
+    ig = factor(paste0("ig", income_group), levels = paste0("ig", sort(unique(income_group))))
+  ) |> 
+  select(ig, pop_gr, cer_gr, ns_gr)
 
 #groth long
 df_growth_long <- 
   growth_rates %>%
   pivot_longer(
-    cols = c(mean_pgr, mean_sgr, mean_nsgr),
-    names_to = "tipo_crecimiento",
+    cols = c(pop_gr, cer_gr, ns_gr),
+    names_to = "elasticity",
     values_to = "growth_rate"
   ) %>%
   mutate(
     var = case_when(
-      tipo_crecimiento == "mean_pgr"  ~ "pop",
-      tipo_crecimiento == "mean_sgr"  ~ "staples",
-      tipo_crecimiento == "mean_nsgr" ~ "non_staples"
+      elasticity == "pop_gr"  ~ "pop",
+      elasticity == "cer_gr"  ~ "staples",
+      elasticity == "ns_gr" ~ "non_staples"
     )
   ) %>%
   select(ig, var, growth_rate)
