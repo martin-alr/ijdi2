@@ -37,7 +37,7 @@ pop |>
   geom_hline(yintercept = 0, lty = 2) +
   labs(#title = "Population elasticity",
        x = "Income group",
-       y = "Elasticity (%)") +
+       y = "Elasticity") +
   scale_fill_manual(values = c("gray80", "skyblue")) +
   theme(legend.position = "none") +
   easy_all_text_size(size = 10)
@@ -51,18 +51,29 @@ food_df <-
   results |> 
   filter(var %in% c("staples", "non_staples"))
 
-#plot
+# f4 axis labels
 food_df |> 
+  mutate(
+    var = factor(
+      var,
+      levels = c("non_staples", "staples"),
+      labels = c("Non-staples", "Staples")
+    )
+  ) |> 
   ggplot(aes(ig, effect,
              fill = after_stat(y > 0))) +
   facet_wrap(vars(var)) +
   stat_halfeye(.width = c(.80, .95)) +
   geom_hline(yintercept = 0, lty = 2) +
   labs(x = "Income group",
-       y = "Elasticity (%)") +
+       y = "Elasticity") +
   scale_fill_manual(values = c("gray80", "skyblue")) +
-  theme(legend.position = "none") +
-  easy_all_text_size(size = 15)
+  theme(
+    legend.position = "none",
+    axis.text.x = element_text(angle = 45, hjust = 1, vjust = 1),
+    strip.background = element_blank()
+  ) +
+  easy_all_text_size(size = 13)
 
 #save image
 ggsave("f4.jpg", units="cm", width = 12, height= 12)
@@ -72,6 +83,8 @@ ggsave("f4.jpg", units="cm", width = 12, height= 12)
 #df growth rates
 growth_rates <- 
   readRDS("data/growth_rates.rds")
+
+glimpse(growth_rates)
 
 #income group as factor
 growth_rates <-
@@ -113,6 +126,7 @@ custom_colors <-
   c("#D55E00", 
     "#0072B2", 
     "#CC79A7")
+
 #plot
 df |> 
   # plot axis
@@ -138,4 +152,40 @@ df |>
   easy_legend_at("bottom")
 
 #save image
+#ggsave("f5.jpg",units="cm", width = 12, height = 12)
+
+# alternativa f5
+df |>
+  mutate(
+    source = factor(
+      var,
+      levels = c("non_staples", "staples", "pop"),
+      labels = c("Non-staples", "Staples", "Population")
+    )
+  ) |>
+  ggplot(aes(x = effect_s, y = source, color = source)) +
+  facet_wrap(vars(ig), nrow = 3) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray50") +
+  stat_pointinterval(.width = c(0.80, 0.95), position = position_dodge(width = 0.5)) +
+  scale_color_manual(
+    breaks = c("Population", "Staples", "Non-staples"),
+    values = c(
+      "Population" = "#D55E00",
+      "Staples" = "#0072B2",
+      "Non-staples" = "#CC79A7"
+    )
+  ) +
+  labs(
+    x = "Implied annual agricultural land expansion (%)",
+    y = NULL,
+    color = "Source"
+  ) +
+  theme_classic() +
+  theme(
+    legend.position = "bottom",
+    strip.background = element_blank()
+  )
+
+#save image
 ggsave("f5.jpg",units="cm", width = 12, height = 12)
+
